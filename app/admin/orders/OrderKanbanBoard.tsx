@@ -165,8 +165,10 @@ export function OrderKanbanBoard({ initialOrders, historicLedgers }: { initialOr
     }
   };
 
-  const pendingWithoutConflict = orders.filter(o => !o.is_conflicted && ['Pendiente', 'En Preparación', 'En Ruta'].includes(o.status));
-  const canCloseDay = pendingWithoutConflict.length === 0 && orders.length > 0;
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayOrders = orders.filter(o => !o.scheduled_delivery_date || o.scheduled_delivery_date <= todayStr);
+  const pendingWithoutConflict = todayOrders.filter(o => !o.is_conflicted && ['Pendiente', 'En Preparación', 'En Ruta'].includes(o.status));
+  const canCloseDay = pendingWithoutConflict.length === 0 && todayOrders.length > 0;
 
   const handleDayClosure = () => {
     if (!canCloseDay) return;

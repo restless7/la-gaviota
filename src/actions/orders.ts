@@ -160,15 +160,12 @@ export async function getLiveOperationalOrders(): Promise<Order[]> {
   const actor = await requireCapability('orders.manage');
   const supabase = getServerDatabase(actor);
 
-  const today = new Date().toISOString().split('T')[0];
-
   const [{ data: ordersData, error }, { data: ledgersData }] = await Promise.all([
     supabase
       .from('orders')
       .select('*, order_items(*)')
       .neq('status', 'Cancelado')
       .neq('status', 'Pago Pendiente')
-      .or(`scheduled_delivery_date.lte.${today},scheduled_delivery_date.is.null`)
       .order('created_at', { ascending: false }),
     supabase
       .from('daily_operational_ledgers')
