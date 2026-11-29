@@ -54,5 +54,13 @@ test('Invoice & Remission: InvoiceClientView handles loading, errors and print s
     content.includes('Remisión Física'),
     'InvoiceClientView must include physical delivery sign-off boxes'
   );
+  assert(
+    content.includes('buildReceiptDocumentTitle') && content.includes('document.title'),
+    'InvoiceClientView must set a dynamic PDF filename with date and order indicator'
+  );
+  assert(
+    content.includes('print-avoid-break') && content.includes('print:table-header-group') && content.includes('print:overflow-visible'),
+    'InvoiceClientView must implement cohesive print page-break rules'
+  );
 });
 

@@ -28,6 +28,23 @@ interface InvoiceClientViewProps {
   initialError?: string | null;
 }
 
+function buildReceiptDocumentTitle(order: Order): string {
+  const shortId = `LG-${order.id.slice(0, 8).toUpperCase()}`;
+  const rawDate = order.scheduled_delivery_date
+    ? String(order.scheduled_delivery_date).slice(0, 10)
+    : new Date(order.created_at).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate
+    : new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const rawName = (order.customer_business_name || order.customer_name || 'Cliente')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 32);
+  return `Remision_${shortId}_${safeDate}_${rawName || 'Cliente'}`;
+}
+
 export default function InvoiceClientView({
   orderId,
   initialOrder,
@@ -36,6 +53,15 @@ export default function InvoiceClientView({
   const [order, setOrder] = useState<Order | null>(initialOrder);
   const [loading, setLoading] = useState<boolean>(!initialOrder);
   const [error, setError] = useState<string | null>(initialError || null);
+
+  useEffect(() => {
+    if (!order) return;
+    const previousTitle = document.title;
+    document.title = buildReceiptDocumentTitle(order);
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [order]);
 
   useEffect(() => {
     if (order) return;
@@ -163,8 +189,35 @@ export default function InvoiceClientView({
   const discountAmount = Number(order.discount_amount || 0);
   const discountLabel = order.discount_label || 'Descuento de Campaña';
 
+  const handlePrint = () => {
+    if (order) {
+      document.title = buildReceiptDocumentTitle(order);
+    }
+    window.print();
+  };
+
   return (
     <div className="bg-slate-100 min-h-screen py-8 px-4 sm:px-6 print:bg-white print:p-0 print:min-h-0">
+      <style jsx global>{`
+        @page {
+          size: letter;
+          margin: 12mm 14mm;
+        }
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .print-avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          .print-keep-with-next {
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+          }
+        }
+      `}</style>
       {/* Top Action Bar (Hidden when printing) */}
       <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-gray-200 print:hidden">
         <Link
@@ -189,7 +242,7 @@ export default function InvoiceClientView({
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="inline-flex items-center gap-2 bg-[#E30613] hover:bg-red-700 text-white font-black py-2.5 px-5 rounded-xl shadow-md transition-all text-xs uppercase tracking-wider"
           >
             <Printer className="w-4 h-4" /> Imprimir / Guardar PDF
@@ -198,13 +251,13 @@ export default function InvoiceClientView({
       </div>
 
       {/* Printable Commercial Invoice & Remission Sheet */}
-      <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden print:shadow-none print:border-0 print:rounded-none print:max-w-none">
+      <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden print:overflow-visible print:shadow-none print:border-0 print:rounded-none print:max-w-none">
         {/* Top Brand Accent Bar */}
         <div className="h-3 bg-gradient-to-r from-[#E30613] via-[#4CAF50] to-[#1C2059] print:h-2" />
 
-        <div className="p-8 sm:p-10 print:p-6">
+        <div className="p-8 sm:p-10 print:p-2">
           {/* Header: Brand Logo + Official Credentials vs Document Number */}
-          <div className="flex flex-col md:flex-row justify-between items-start gap-6 pb-8 border-b-2 border-slate-900">
+          <div className="flex flex-col md:flex-row print:flex-row justify-between items-start gap-6 pb-8 print:pb-4 border-b-2 border-slate-900 print-avoid-break">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
               {/* Official Logo */}
               <div className="w-36 h-24 rounded-2xl border border-gray-200 bg-white p-2 flex items-center justify-center shrink-0 shadow-sm print:shadow-none">
@@ -278,7 +331,7 @@ export default function InvoiceClientView({
           </div>
 
           {/* Customer & Logistics Information Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-6 border-b border-gray-200">
+          <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-6 print:gap-4 py-6 print:py-4 border-b border-gray-200 print-avoid-break">
             {/* Left Card: Client Details */}
             <div className="bg-slate-50/70 rounded-2xl p-5 border border-slate-200/80">
               <div className="flex items-center justify-between mb-3">
@@ -361,8 +414,8 @@ export default function InvoiceClientView({
           </div>
 
           {/* Itemized Products Table */}
-          <div className="my-6">
-            <div className="flex items-center justify-between mb-3">
+          <div className="my-6 print:my-4">
+            <div className="flex items-center justify-between mb-3 print-keep-with-next">
               <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest flex items-center gap-1.5">
                 <Package className="w-4 h-4 text-[#4CAF50]" />
                 Detalle de Productos Despachados
@@ -372,10 +425,10 @@ export default function InvoiceClientView({
               </span>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="border border-slate-200 rounded-2xl overflow-hidden print:overflow-visible print:rounded-lg">
               <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider">
+                <thead className="print:table-header-group">
+                  <tr className="bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider print-avoid-break">
                     <th className="py-3 px-4 w-10 text-center">#</th>
                     <th className="py-3 px-4">Descripción del Producto</th>
                     <th className="py-3 px-3 text-center w-20">Cant.</th>
@@ -388,7 +441,7 @@ export default function InvoiceClientView({
                   {order.order_items?.map((item, idx) => {
                     const lineTotal = Number(item.quantity || 0) * Number(item.price_at_purchase || 0);
                     return (
-                      <tr key={item.id || idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
+                      <tr key={item.id || idx} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'} print-avoid-break`}>
                         <td className="py-3 px-4 text-center font-bold text-slate-400 text-xs">
                           {idx + 1}
                         </td>
@@ -416,7 +469,7 @@ export default function InvoiceClientView({
           </div>
 
           {/* Notes & Financial Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-6 print:gap-4 items-start pt-2 print-avoid-break">
             {/* Left 7 Cols: Delivery Notes & Observations */}
             <div className="md:col-span-7 space-y-4">
               <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4">
@@ -476,11 +529,11 @@ export default function InvoiceClientView({
           </div>
 
           {/* Physical Delivery Sign-Off / Remission Box */}
-          <div className="mt-8 pt-6 border-t-2 border-dashed border-slate-300">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4 text-center">
+          <div className="mt-8 pt-6 print:mt-5 print:pt-4 border-t-2 border-dashed border-slate-300 print-avoid-break">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4 print:mb-3 text-center print-keep-with-next">
               Constancia de Despacho y Recibido a Conformidad (Remisión Física)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-slate-600">
+            <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-6 print:gap-4 text-xs text-slate-600">
               <div className="border border-slate-300 rounded-xl p-4 h-24 flex flex-col justify-between">
                 <span className="text-[10px] font-black uppercase text-slate-400">
                   Alistado y Despachado por (Bodega)
