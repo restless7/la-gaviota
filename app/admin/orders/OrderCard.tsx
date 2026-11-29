@@ -1,10 +1,10 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Order } from '@/src/actions/orders';
-import { AlertTriangle, FileText, Building2, MapPin } from 'lucide-react';
+import { AlertTriangle, FileText, Building2, MapPin, Copy, Check } from 'lucide-react';
 import { buildWhatsAppChatUrl, buildOrderConfirmationMessage } from '@/src/lib/whatsapp';
 import { WhatsAppIcon } from '@/src/components/ui/WhatsAppIcon';
 
@@ -29,6 +29,7 @@ export function getOrderTierPresentation(order: Order) {
 }
 
 export function OrderCard({ order, onClick }: { order: Order; onClick: () => void }) {
+  const [copied, setCopied] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: order.id,
     data: { type: 'Order', order },
@@ -114,13 +115,30 @@ export function OrderCard({ order, onClick }: { order: Order; onClick: () => voi
           >
             <FileText className="w-3.5 h-3.5" />
           </a>
+          <button
+            type="button"
+            onClick={async (e) => {
+              e.stopPropagation();
+              try {
+                await navigator.clipboard.writeText(buildOrderConfirmationMessage(order));
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              } catch {
+                // ignore clipboard failure
+              }
+            }}
+            title="Copiar mensaje de WhatsApp (para pegar sin cerrar tu sesión)"
+            className="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white p-1.5 rounded-md transition-colors inline-flex items-center justify-center"
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          </button>
           {order.customer_phone && (
             <a
               href={buildWhatsAppChatUrl(order.customer_phone, buildOrderConfirmationMessage(order))}
-              target="_blank"
+              target="la_gaviota_whatsapp"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              title="Confirmar por WhatsApp"
+              title="Abrir chat en WhatsApp"
               className="bg-[#25D366]/10 hover:bg-[#25D366] text-[#25D366] hover:text-white p-1.5 rounded-md transition-colors inline-flex items-center justify-center"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />

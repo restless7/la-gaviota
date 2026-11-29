@@ -3,7 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import { Order, flagOrderConflict, updateOrderStatus, cancelAndRefundOrder, confirmCashPayment } from '@/src/actions/orders';
 import { getOrderTierPresentation } from './OrderCard';
-import { X, MapPin, Calendar, Package, AlertTriangle, ArrowRight, Phone } from 'lucide-react';
+import { X, MapPin, Calendar, Package, AlertTriangle, ArrowRight, Phone, Copy, Check } from 'lucide-react';
 import { buildWhatsAppChatUrl, buildOrderConfirmationMessage } from '@/src/lib/whatsapp';
 import { WhatsAppIcon } from '@/src/components/ui/WhatsAppIcon';
 
@@ -21,6 +21,17 @@ export function OrderSummarySheet({ order, onClose }: { order: Order; onClose: (
   const [isReporting, setIsReporting] = useState(false);
   const [conflictReason, setConflictReason] = useState(CONFLICT_REASONS[0]);
   const [customReason, setCustomReason] = useState('');
+  const [copiedMsg, setCopiedMsg] = useState(false);
+
+  const handleCopyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(buildOrderConfirmationMessage(order));
+      setCopiedMsg(true);
+      setTimeout(() => setCopiedMsg(false), 2000);
+    } catch {
+      // ignore clipboard failure
+    }
+  };
 
   const handleFlagConflict = () => {
     const finalReason = conflictReason === 'Otro' ? customReason : conflictReason;
@@ -258,16 +269,27 @@ export function OrderSummarySheet({ order, onClose }: { order: Order; onClose: (
               </button>
             )}
 
-            {/* Direct WhatsApp Confirmation Button */}
-            <a
-              href={buildWhatsAppChatUrl(order.customer_phone, buildOrderConfirmationMessage(order))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full bg-[#25D366] hover:bg-[#1EBE5D] text-white font-black py-4 rounded-xl shadow-lg transition-all text-sm uppercase tracking-wide flex items-center justify-center gap-2.5 text-center"
-            >
-              <WhatsAppIcon className="w-5 h-5 fill-white" />
-              <span>Confirmar Pedido por WhatsApp</span>
-            </a>
+            {/* WhatsApp Options: Copy Message OR Open WhatsApp */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyMessage}
+                className="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black py-3.5 px-3 rounded-xl shadow-sm transition-all text-xs uppercase tracking-wide flex items-center justify-center gap-2 text-center"
+              >
+                {copiedMsg ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedMsg ? '¡Mensaje Copiado!' : 'Copiar Mensaje'}</span>
+              </button>
+
+              <a
+                href={buildWhatsAppChatUrl(order.customer_phone, buildOrderConfirmationMessage(order))}
+                target="la_gaviota_whatsapp"
+                rel="noopener noreferrer"
+                className="w-full bg-[#25D366] hover:bg-[#1EBE5D] text-white font-black py-3.5 px-3 rounded-xl shadow-lg transition-all text-xs uppercase tracking-wide flex items-center justify-center gap-2 text-center"
+              >
+                <WhatsAppIcon className="w-4 h-4 fill-white" />
+                <span>Abrir WhatsApp</span>
+              </a>
+            </div>
 
             <a
               href={`/admin/orders/invoice/${order.id}`}

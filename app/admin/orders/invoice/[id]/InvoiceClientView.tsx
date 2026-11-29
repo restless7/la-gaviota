@@ -16,7 +16,9 @@ import {
   Building2,
   RotateCcw,
   AlertCircle,
-  Tag
+  Tag,
+  Copy,
+  Check
 } from 'lucide-react';
 import { fetchOrderById, Order } from '@/src/actions/orders';
 import { buildWhatsAppChatUrl, buildOrderConfirmationMessage } from '@/src/lib/whatsapp';
@@ -53,6 +55,7 @@ export default function InvoiceClientView({
   const [order, setOrder] = useState<Order | null>(initialOrder);
   const [loading, setLoading] = useState<boolean>(!initialOrder);
   const [error, setError] = useState<string | null>(initialError || null);
+  const [copiedMsg, setCopiedMsg] = useState<boolean>(false);
 
   useEffect(() => {
     if (!order) return;
@@ -228,15 +231,33 @@ export default function InvoiceClientView({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(buildOrderConfirmationMessage(order));
+                setCopiedMsg(true);
+                setTimeout(() => setCopiedMsg(false), 2000);
+              } catch {
+                // ignore clipboard failure
+              }
+            }}
+            className="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black py-2.5 px-4 rounded-xl shadow-sm transition-all text-xs uppercase tracking-wider"
+            title="Copiar texto de confirmación para pegar en tu WhatsApp Web abierto"
+          >
+            {copiedMsg ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+            {copiedMsg ? '¡Mensaje Copiado!' : 'Copiar Mensaje'}
+          </button>
+
           {order.customer_phone && (
             <a
               href={buildWhatsAppChatUrl(order.customer_phone, buildOrderConfirmationMessage(order))}
-              target="_blank"
+              target="la_gaviota_whatsapp"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-black py-2.5 px-4 rounded-xl shadow-sm transition-all text-xs uppercase tracking-wider"
             >
               <WhatsAppIcon className="w-4 h-4 fill-white" />
-              Enviar Confirmación WhatsApp
+              Abrir WhatsApp
             </a>
           )}
 
