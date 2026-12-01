@@ -41,9 +41,11 @@ export function OrderCard({ order, onClick }: { order: Order; onClick: () => voi
   };
 
   const tierInfo = getOrderTierPresentation(order);
+  const todayBogota = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const isPastDue =
-    order.scheduled_delivery_date &&
-    order.scheduled_delivery_date < new Date().toISOString().split('T')[0];
+    order.status !== 'Entregado' &&
+    Boolean(order.scheduled_delivery_date) &&
+    order.scheduled_delivery_date! < todayBogota;
 
   return (
     <div

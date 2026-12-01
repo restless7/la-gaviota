@@ -165,21 +165,32 @@ export function OrderKanbanBoard({ initialOrders, historicLedgers }: { initialOr
     }
   };
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayOrders = orders.filter(o => !o.scheduled_delivery_date || o.scheduled_delivery_date <= todayStr);
-  const pendingWithoutConflict = todayOrders.filter(o => !o.is_conflicted && ['Pendiente', 'En Preparación', 'En Ruta'].includes(o.status));
-  const canCloseDay = pendingWithoutConflict.length === 0 && todayOrders.length > 0;
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const yesterdayDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const yesterdayStr = yesterdayDate.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+
+  const todayAndPastOrders = orders.filter(o => !o.scheduled_delivery_date || o.scheduled_delivery_date <= todayStr);
+  const pendingTodayOrPast = todayAndPastOrders.filter(o => !o.is_conflicted && ['Pendiente', 'En Preparación', 'En Ruta'].includes(o.status));
+  const canCloseFullDay = pendingTodayOrPast.length === 0 && todayAndPastOrders.length > 0;
+
+  const pastOrders = orders.filter(o => Boolean(o.scheduled_delivery_date) && o.scheduled_delivery_date! < todayStr);
+  const pendingPast = pastOrders.filter(o => !o.is_conflicted && ['Pendiente', 'En Preparación', 'En Ruta'].includes(o.status));
+  const canClosePastDays = !canCloseFullDay && pendingPast.length === 0 && pastOrders.length > 0;
+
+  const canCloseDay = canCloseFullDay || canClosePastDays;
+  const closeTargetDate = canCloseFullDay ? todayStr : yesterdayStr;
 
   const handleDayClosure = () => {
     if (!canCloseDay) return;
-    if (!confirm('¿Estás seguro de cerrar el libro diario? Las órdenes entregadas se archivarán y las que tienen conflictos se moverán a mañana.')) return;
-
-    const todayStr = new Date().toISOString().split('T')[0];
+    const confirmMsg = canCloseFullDay
+      ? '¿Estás seguro de cerrar el libro diario de hoy? Las órdenes entregadas se archivarán y las que tienen conflictos se moverán a mañana.'
+      : `Tienes pedidos pendientes de hoy (${todayStr}), pero los días anteriores están completos. ¿Deseas cerrar y archivar las órdenes entregadas hasta ${yesterdayStr}?`;
+    if (!confirm(confirmMsg)) return;
 
     startClosingDay(async () => {
       try {
-        await closeOperationalDay(todayStr, user?.id || 'admin');
-        alert('Operación del día cerrada con éxito.');
+        await closeOperationalDay(closeTargetDate, user?.id || 'admin');
+        alert(canCloseFullDay ? 'Operación del día cerrada con éxito.' : `Días anteriores (hasta ${yesterdayStr}) cerrados con éxito.`);
       } catch (error: unknown) {
         alert(error instanceof Error ? error.message : 'Error al cerrar el día operativo.');
       }
@@ -222,11 +233,22 @@ export function OrderKanbanBoard({ initialOrders, historicLedgers }: { initialOr
           <button
             onClick={handleDayClosure}
             disabled={!canCloseDay || isClosingDay}
-            title={!canCloseDay ? 'No puedes cerrar el día con órdenes activas en ruta o preparación' : 'Cerrar libro diario'}
+            title={
+              !canCloseDay
+                ? 'No puedes cerrar el día con órdenes activas pendientes de hoy'
+                : canClosePastDays
+                  ? `Cerrar días anteriores completados (hasta ${yesterdayStr})`
+                  : 'Cerrar libro diario de hoy'
+            }
             className={`flex font-bold py-2.5 px-4 rounded-xl shadow-md transition-colors items-center gap-2 text-xs uppercase tracking-wider ${canCloseDay ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               }`}
           >
-            <CalendarDays className="w-4 h-4" /> {isClosingDay ? 'Cerrando...' : 'Cerrar Operación del Día'}
+            <CalendarDays className="w-4 h-4" />{' '}
+            {isClosingDay
+              ? 'Cerrando...'
+              : canClosePastDays
+                ? 'Cerrar Días Anteriores'
+                : 'Cerrar Operación del Día'}
           </button>
         </div>
       </div>
