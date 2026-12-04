@@ -55,9 +55,9 @@ export default function PromotionsAdminClient({ initialPromotions }: PromotionsA
     activePromo?.tier_rules?.length
       ? activePromo.tier_rules
       : [
-          { minSubtotal: 100000, discountPercent: 15, badge: '15% OFF', label: '15% de Descuento', description: 'En compras superiores a $100.000', posterUrl: '/PROMOTIONS/descuento-15-lanzamiento.jpg' },
-          { minSubtotal: 200000, discountPercent: 25, badge: '25% OFF', label: '25% de Descuento', description: 'En compras superiores a $200.000', posterUrl: '/PROMOTIONS/descuento-25-lanzamiento.jpg' },
-          { minSubtotal: 300000, discountPercent: 35, badge: '35% OFF', label: '35% de Descuento', description: 'En compras superiores a $300.000', posterUrl: '/PROMOTIONS/descuento-35-lanzamiento.jpg' },
+          { minSubtotal: 100000, discountPercent: 5, badge: '5% OFF', label: '5% de Descuento', description: 'En compras superiores a $100.000', posterUrl: '/PROMOTIONS/descuento-15-lanzamiento.jpg' },
+          { minSubtotal: 200000, discountPercent: 10, badge: '10% OFF', label: '10% de Descuento', description: 'En compras superiores a $200.000', posterUrl: '/PROMOTIONS/descuento-25-lanzamiento.jpg' },
+          { minSubtotal: 300000, discountPercent: 15, badge: '15% OFF', label: '15% de Descuento', description: 'En compras superiores a $300.000', posterUrl: '/PROMOTIONS/descuento-35-lanzamiento.jpg' },
         ]
   );
   const [maxCap, setMaxCap] = useState<string>(activePromo?.max_discount_cap ? String(activePromo.max_discount_cap) : '');
@@ -207,7 +207,7 @@ export default function PromotionsAdminClient({ initialPromotions }: PromotionsA
                 Descuentos & Campaña de Lanzamiento
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                Control de ofertas escalonadas por tiempo limitado (15%, 25% y 35% de descuento)
+                Control de ofertas escalonadas por tiempo limitado (5%, 10% y 15% de descuento)
               </p>
             </div>
           </div>
@@ -470,7 +470,7 @@ export default function PromotionsAdminClient({ initialPromotions }: PromotionsA
             </p>
           </div>
           <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-full">
-            3 Escalas Activas (15%, 25%, 35%)
+            {tierRules.length} Escalas Activas ({tierRules.map(r => `${r.discountPercent}%`).join(', ')})
           </span>
         </div>
 

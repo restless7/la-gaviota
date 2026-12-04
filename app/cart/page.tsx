@@ -131,7 +131,7 @@ export default function CartPage() {
                         <div className="mb-5 rounded-2xl border border-red-200 bg-red-50/60 p-4 text-xs text-red-900">
                            <p className="font-black flex items-center gap-1">⚡ ¡OFERTA ESPECIAL DE LANZAMIENTO!</p>
                            <p className="mt-1 text-slate-700 font-medium">
-                              Agrega <strong className="text-red-700">{formatPrice(discountInfo?.nextTier?.needed || 100000)}</strong> más para activar <strong className="text-red-700">15% de DESCUENTO</strong> en todo tu mercado.
+                              Agrega <strong className="text-red-700">{formatPrice(discountInfo?.nextTier?.needed || 100000)}</strong> más para activar <strong className="text-red-700">{discountInfo?.nextTier?.nextPercent || 5}% de DESCUENTO</strong> en todo tu mercado.
                            </p>
                         </div>
                      )

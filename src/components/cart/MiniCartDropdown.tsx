@@ -86,7 +86,7 @@ export function MiniCartDropdown({ onClose }: { onClose: () => void }) {
             </div>
           ) : discountInfo?.nextTier && role === 'Personas Naturales' ? (
             <div className="mt-2 rounded-lg bg-amber-50 border border-amber-200 p-2 text-[11px] text-amber-900 font-bold">
-              ⚡ ¡Agrega {formatCOP(discountInfo.nextTier.needed)} más para ganar 15% OFF!
+              ⚡ ¡Agrega {formatCOP(discountInfo.nextTier.needed)} más para ganar {discountInfo.nextTier.nextPercent}% OFF!
             </div>
           ) : null}
         </div>

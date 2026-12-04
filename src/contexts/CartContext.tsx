@@ -164,7 +164,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - cartTotal);
   const progressPercent = Math.min(100, (cartTotal / freeShippingThreshold) * 100);
 
-  // Time-frame sensitive tiered Launch Discount Calculation (15%, 25%, 35%)
+  // Time-frame sensitive tiered Launch Discount Calculation (5%, 10%, 15%)
   const discountInfo = useMemo<LaunchDiscountInfo>(() => {
     if (role === 'Restaurantes' || role === 'Micromercados') {
       return {
@@ -180,34 +180,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (cartTotal >= 300000) {
-      const discountAmount = Math.round(cartTotal * 0.35);
-      return {
-        hasDiscount: true,
-        discountAmount,
-        discountPercent: 35,
-        discountLabel: '35% Descuento Gran Lanzamiento',
-        badge: '35% OFF',
-        finalCartTotal: Math.max(0, cartTotal - discountAmount),
-        nextTier: null,
-        campaignName: '¡Gran Lanzamiento Web!',
-      };
-    } else if (cartTotal >= 200000) {
-      const discountAmount = Math.round(cartTotal * 0.25);
-      return {
-        hasDiscount: true,
-        discountAmount,
-        discountPercent: 25,
-        discountLabel: '25% Descuento Gran Lanzamiento',
-        badge: '25% OFF',
-        finalCartTotal: Math.max(0, cartTotal - discountAmount),
-        nextTier: {
-          needed: 300000 - cartTotal,
-          nextPercent: 35,
-          nextMinSubtotal: 300000,
-        },
-        campaignName: '¡Gran Lanzamiento Web!',
-      };
-    } else if (cartTotal >= 100000) {
       const discountAmount = Math.round(cartTotal * 0.15);
       return {
         hasDiscount: true,
@@ -216,9 +188,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         discountLabel: '15% Descuento Gran Lanzamiento',
         badge: '15% OFF',
         finalCartTotal: Math.max(0, cartTotal - discountAmount),
+        nextTier: null,
+        campaignName: '¡Gran Lanzamiento Web!',
+      };
+    } else if (cartTotal >= 200000) {
+      const discountAmount = Math.round(cartTotal * 0.10);
+      return {
+        hasDiscount: true,
+        discountAmount,
+        discountPercent: 10,
+        discountLabel: '10% Descuento Gran Lanzamiento',
+        badge: '10% OFF',
+        finalCartTotal: Math.max(0, cartTotal - discountAmount),
+        nextTier: {
+          needed: 300000 - cartTotal,
+          nextPercent: 15,
+          nextMinSubtotal: 300000,
+        },
+        campaignName: '¡Gran Lanzamiento Web!',
+      };
+    } else if (cartTotal >= 100000) {
+      const discountAmount = Math.round(cartTotal * 0.05);
+      return {
+        hasDiscount: true,
+        discountAmount,
+        discountPercent: 5,
+        discountLabel: '5% Descuento Gran Lanzamiento',
+        badge: '5% OFF',
+        finalCartTotal: Math.max(0, cartTotal - discountAmount),
         nextTier: {
           needed: 200000 - cartTotal,
-          nextPercent: 25,
+          nextPercent: 10,
           nextMinSubtotal: 200000,
         },
         campaignName: '¡Gran Lanzamiento Web!',
@@ -233,7 +233,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         finalCartTotal: cartTotal,
         nextTier: {
           needed: 100000 - cartTotal,
-          nextPercent: 15,
+          nextPercent: 5,
           nextMinSubtotal: 100000,
         },
         campaignName: '¡Gran Lanzamiento Web!',

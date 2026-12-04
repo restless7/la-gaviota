@@ -11,31 +11,31 @@ interface LaunchPromoModalProps {
 
 const PROMO_TIERS = [
   {
-    percent: 15,
+    percent: 5,
     minAmount: 100000,
     minAmountText: '$100.000',
     title: '¡Lanzamiento Web!',
-    badge: '15% DE DESCUENTO',
+    badge: '5% DE DESCUENTO',
     description: 'En compras superiores a $100.000 COP. ¡Merca más chévere!',
     posterUrl: '/PROMOTIONS/descuento-15-lanzamiento.jpg',
     colorClasses: 'from-amber-500 to-red-600 border-amber-300',
   },
   {
-    percent: 25,
+    percent: 10,
     minAmount: 200000,
     minAmountText: '$200.000',
     title: '¡Oferta de Lanzamiento!',
-    badge: '25% DE DESCUENTO',
+    badge: '10% DE DESCUENTO',
     description: 'En compras superiores a $200.000 COP. ¡Compra en nuestra web!',
     posterUrl: '/PROMOTIONS/descuento-25-lanzamiento.jpg',
     colorClasses: 'from-red-600 to-amber-600 border-red-300',
   },
   {
-    percent: 35,
+    percent: 15,
     minAmount: 300000,
     minAmountText: '$300.000',
     title: '¡Gran Lanzamiento!',
-    badge: '35% DE DESCUENTO',
+    badge: '15% DE DESCUENTO',
     description: 'En compras superiores a $300.000 COP. ¡El ahorro máximo para tu hogar!',
     posterUrl: '/PROMOTIONS/descuento-35-lanzamiento.jpg',
     colorClasses: 'from-red-700 to-yellow-600 border-yellow-300',
@@ -43,7 +43,7 @@ const PROMO_TIERS = [
 ];
 
 export function LaunchPromoModal({ onClose }: LaunchPromoModalProps) {
-  const [selectedTierIndex, setSelectedTierIndex] = useState(2); // default to 35%
+  const [selectedTierIndex, setSelectedTierIndex] = useState(2); // default to 15%
   const currentTier = PROMO_TIERS[selectedTierIndex];
 
   return (

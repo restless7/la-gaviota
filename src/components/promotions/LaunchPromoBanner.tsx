@@ -50,7 +50,7 @@ export function LaunchPromoBanner() {
             </span>
 
             <span className="text-white drop-shadow-xs">
-              Hasta <strong>35% DE DESCUENTO</strong> en tu mercado por tiempo limitado
+              Hasta <strong>15% DE DESCUENTO</strong> en tu mercado por tiempo limitado
             </span>
 
             <span className="inline-flex items-center gap-1 bg-black/30 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-mono font-black text-yellow-200 border border-yellow-300/30">

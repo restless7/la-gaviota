@@ -55,11 +55,12 @@ test('Promotions: Launch posters exist in public/PROMOTIONS', () => {
   }
 });
 
-test('Promotions: calculateDiscount computes 15%, 25%, 35% launch discount tiers', () => {
+test('Promotions: calculateDiscount computes 5%, 10%, 15% launch discount tiers', () => {
   const { calculateDiscount } = loadTsModule('src/lib/server/promotions.ts', {
     'server-only': {},
     '@/src/lib/server/authorization': { requireCapability: async () => ({}), getActor: async () => ({}) },
-    '@/src/lib/server/database': { getServerDatabase: () => ({}) },
+    '@/src/lib/server/database': { getServerDatabase: () => ({}), getPublicDatabase: () => ({}) },
+    './database': { getPublicDatabase: () => ({}) },
     '@/src/lib/audit': { logAdminAction: async () => {} },
     'next/cache': { revalidatePath: () => {} },
   });
@@ -73,9 +74,9 @@ test('Promotions: calculateDiscount computes 15%, 25%, 35% launch discount tiers
     starts_at: new Date(Date.now() - 3600000).toISOString(),
     ends_at: new Date(Date.now() + 7 * 86400000).toISOString(),
     tier_rules: [
-      { minSubtotal: 100000, discountPercent: 15, badge: '15% OFF', label: '15% OFF', description: '' },
-      { minSubtotal: 200000, discountPercent: 25, badge: '25% OFF', label: '25% OFF', description: '' },
-      { minSubtotal: 300000, discountPercent: 35, badge: '35% OFF', label: '35% OFF', description: '' },
+      { minSubtotal: 100000, discountPercent: 5, badge: '5% OFF', label: '5% OFF', description: '' },
+      { minSubtotal: 200000, discountPercent: 10, badge: '10% OFF', label: '10% OFF', description: '' },
+      { minSubtotal: 300000, discountPercent: 15, badge: '15% OFF', label: '15% OFF', description: '' },
     ],
     applicable_tiers: ['Personas Naturales'],
     max_discount_cap: null,
@@ -86,40 +87,41 @@ test('Promotions: calculateDiscount computes 15%, 25%, 35% launch discount tiers
   assert.equal(resBelow.hasDiscount, false);
   assert.equal(resBelow.discountAmount, 0);
   assert.equal(resBelow.nextTier.needed, 20000);
-  assert.equal(resBelow.nextTier.nextPercent, 15);
+  assert.equal(resBelow.nextTier.nextPercent, 5);
 
-  // 2. 120k -> 15% discount (18.000), prompts for 200k
-  const res15 = calculateDiscount(120000, 'Personas Naturales', launchPromo);
+  // 2. 120k -> 5% discount (6.000), prompts for 200k
+  const res5 = calculateDiscount(120000, 'Personas Naturales', launchPromo);
+  assert.equal(res5.hasDiscount, true);
+  assert.equal(res5.discountPercent, 5);
+  assert.equal(res5.discountAmount, 6000);
+  assert.equal(res5.finalSubtotal, 114000);
+  assert.equal(res5.nextTier.needed, 80000);
+  assert.equal(res5.nextTier.nextPercent, 10);
+
+  // 3. 240k -> 10% discount (24.000), prompts for 300k
+  const res10 = calculateDiscount(240000, 'Personas Naturales', launchPromo);
+  assert.equal(res10.hasDiscount, true);
+  assert.equal(res10.discountPercent, 10);
+  assert.equal(res10.discountAmount, 24000);
+  assert.equal(res10.finalSubtotal, 216000);
+  assert.equal(res10.nextTier.needed, 60000);
+  assert.equal(res10.nextTier.nextPercent, 15);
+
+  // 4. 350k -> 15% discount (52.500), maximum reached
+  const res15 = calculateDiscount(350000, 'Personas Naturales', launchPromo);
   assert.equal(res15.hasDiscount, true);
   assert.equal(res15.discountPercent, 15);
-  assert.equal(res15.discountAmount, 18000);
-  assert.equal(res15.finalSubtotal, 102000);
-  assert.equal(res15.nextTier.needed, 80000);
-  assert.equal(res15.nextTier.nextPercent, 25);
-
-  // 3. 240k -> 25% discount (60.000), prompts for 300k
-  const res25 = calculateDiscount(240000, 'Personas Naturales', launchPromo);
-  assert.equal(res25.hasDiscount, true);
-  assert.equal(res25.discountPercent, 25);
-  assert.equal(res25.discountAmount, 60000);
-  assert.equal(res25.finalSubtotal, 180000);
-  assert.equal(res25.nextTier.needed, 60000);
-  assert.equal(res25.nextTier.nextPercent, 35);
-
-  // 4. 350k -> 35% discount (122.500), maximum reached
-  const res35 = calculateDiscount(350000, 'Personas Naturales', launchPromo);
-  assert.equal(res35.hasDiscount, true);
-  assert.equal(res35.discountPercent, 35);
-  assert.equal(res35.discountAmount, 122500);
-  assert.equal(res35.finalSubtotal, 227500);
-  assert.equal(res35.nextTier, null);
+  assert.equal(res15.discountAmount, 52500);
+  assert.equal(res15.finalSubtotal, 297500);
+  assert.equal(res15.nextTier, null);
 });
 
 test('Promotions: Time-frame sensitivity enforces exact 1-week window', () => {
   const { calculateDiscount } = loadTsModule('src/lib/server/promotions.ts', {
     'server-only': {},
     '@/src/lib/server/authorization': { requireCapability: async () => ({}), getActor: async () => ({}) },
-    '@/src/lib/server/database': { getServerDatabase: () => ({}) },
+    '@/src/lib/server/database': { getServerDatabase: () => ({}), getPublicDatabase: () => ({}) },
+    './database': { getPublicDatabase: () => ({}) },
     '@/src/lib/audit': { logAdminAction: async () => {} },
     'next/cache': { revalidatePath: () => {} },
   });
