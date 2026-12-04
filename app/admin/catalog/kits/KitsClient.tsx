@@ -23,6 +23,7 @@ import { AdminProduct as Product } from '@/src/actions/products';
 import { createOrUpdateKit, updateKitStatus, updateKitName, deleteKit, KitPayload } from '@/src/actions/kits';
 import { uploadCatalogMedia, type KitBannerGalleryItem } from '@/src/actions/media';
 import { compressImage } from '@/src/lib/client/imageCompression';
+import { matchesCatalogSearch } from '@/src/lib/searchUtils';
 
 interface KitRecord {
   id: string;
@@ -126,7 +127,7 @@ export default function KitsClient({
 
   const activeKits = kits.filter(k => k.status === 'active');
   const filteredProducts = React.useMemo(
-    () => initialProducts.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())),
+    () => initialProducts.filter(p => matchesCatalogSearch(p, searchTerm)),
     [initialProducts, searchTerm]
   );
   const visibleProducts = React.useMemo(

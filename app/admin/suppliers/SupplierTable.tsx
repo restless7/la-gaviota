@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, Plus, MapPin, Phone, Truck, X, Loader2, Save, Trash2 } from 'lucide-react';
 import { Supplier, createSupplier, updateSupplier, deleteSupplier } from '@/src/actions/suppliers';
+import { matchesNormalizedText } from '@/src/lib/searchUtils';
 
 export function SupplierTable({ initialSuppliers }: { initialSuppliers: Supplier[] }) {
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
@@ -13,9 +14,7 @@ export function SupplierTable({ initialSuppliers }: { initialSuppliers: Supplier
 
   const filtered = useMemo(() =>
     suppliers.filter(s =>
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.supplied_categories.join(' ').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.farm_location.toLowerCase().includes(searchTerm.toLowerCase())
+      matchesNormalizedText(`${s.name} ${s.supplied_categories.join(' ')} ${s.farm_location}`, searchTerm)
     ), [suppliers, searchTerm]);
 
   const getStatusBadge = (status: string) => {

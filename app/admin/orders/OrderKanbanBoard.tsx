@@ -11,6 +11,7 @@ import { ProcurementSheet } from './ProcurementSheet';
 import { getOrderTierPresentation } from './OrderCard';
 import { Archive, CalendarDays, Printer, Users, User, Store, UtensilsCrossed } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
+import { matchesNormalizedText } from '@/src/lib/searchUtils';
 
 interface HistoricLedger {
   id: string;
@@ -89,14 +90,16 @@ export function OrderKanbanBoard({ initialOrders, historicLedgers }: { initialOr
     const tierMatch = selectedTierFilter === 'ALL' || resolveOrderTier(o) === selectedTierFilter;
     if (!tierMatch) return false;
     if (!filterText.trim()) return true;
-    const q = filterText.toLowerCase();
-    return (
-      o.customer_name?.toLowerCase().includes(q) ||
-      o.customer_business_name?.toLowerCase().includes(q) ||
-      o.id.toLowerCase().includes(q) ||
-      o.delivery_address?.toLowerCase().includes(q) ||
-      o.delivery_municipality?.toLowerCase().includes(q)
-    );
+    const searchable = [
+      o.customer_name,
+      o.customer_business_name,
+      o.id,
+      o.delivery_address,
+      o.delivery_municipality,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return matchesNormalizedText(searchable, filterText);
   };
 
   const filteredOrders = orders.filter(matchesSearchAndTier);

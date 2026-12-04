@@ -9,7 +9,7 @@ import { useCart } from '@/src/contexts/CartContext';
 import { CatalogImage } from './CatalogImage';
 import { KitIngredientsList } from './KitIngredientsList';
 import { normalizeCategory } from '@/src/lib/categories';
-import { matchesCatalogSearch } from '@/src/lib/searchUtils';
+import { matchesCatalogSearch, scoreCatalogSearch } from '@/src/lib/searchUtils';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
@@ -93,6 +93,8 @@ export default function ShopView({ initialProducts, trackInventory = false }: { 
              const priceB = b.price;
              return sortOrder === 'asc' ? priceA - priceB : priceB - priceA;
          });
+     } else if (search.trim()) {
+         filtered.sort((a, b) => scoreCatalogSearch(b, search) - scoreCatalogSearch(a, search));
      }
 
      return filtered;

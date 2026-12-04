@@ -6,6 +6,7 @@ import { Building2, CheckCircle2, XCircle, Clock, Search, ChevronDown, Loader2, 
 import { useUser } from '@clerk/nextjs';
 import { buildWhatsAppChatUrl } from '@/src/lib/whatsapp';
 import { WhatsAppIcon } from '@/src/components/ui/WhatsAppIcon';
+import { matchesNormalizedText } from '@/src/lib/searchUtils';
 import type { BusinessApplication, BusinessTier } from '@/src/lib/supabase';
 
 const STATUS_CONFIG = {
@@ -93,10 +94,8 @@ export default function SolicitudesNegocioPage() {
 
   const filtered = applications.filter(app => {
     const matchesFilter = filter === 'all' || app.status === filter;
-    const matchesSearch = searchTerm
-      ? app.business_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.applicant_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.applicant_email.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesSearch = searchTerm.trim()
+      ? matchesNormalizedText(`${app.business_name} ${app.applicant_name} ${app.applicant_email}`, searchTerm)
       : true;
     return matchesFilter && matchesSearch;
   });

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { SystemUser, updateUserRoleAndTier } from '@/src/actions/users';
 import { Shield, Loader2, Save, Search, UserCheck } from 'lucide-react';
+import { matchesNormalizedText } from '@/src/lib/searchUtils';
 
 interface UserManagementClientProps {
   initialUsers: SystemUser[];
@@ -15,9 +16,8 @@ export default function UserManagementClient({ initialUsers }: UserManagementCli
   const [editForm, setEditForm] = useState({ role: '', tier: '' });
   const [isSaving, setIsSaving] = useState(false);
 
-  const filteredUsers = users.filter(u => 
-    u.email.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    u.firstName.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = users.filter(u =>
+    matchesNormalizedText(`${u.email} ${u.firstName}`, searchTerm)
   );
 
   const handleEdit = (user: SystemUser) => {

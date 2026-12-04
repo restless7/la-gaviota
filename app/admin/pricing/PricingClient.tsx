@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Calculator, Save, RefreshCw, Search, ChevronDown } from 'lucide-react';
+import { matchesCatalogSearch } from '@/src/lib/searchUtils';
 import { AdminProduct as Product, applyMacroMargins, updateProductPricing, updateProductPrices } from '@/src/actions/products';
 
 interface EditableProduct {
@@ -142,7 +143,7 @@ export default function PricingClient({ initialProducts }: { initialProducts: Pr
 
   const filteredProducts = useMemo(() => {
     return editableProducts.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = matchesCatalogSearch(p, searchTerm);
       const matchesCategory = selectedCategory ? p.category === selectedCategory : true;
       return matchesSearch && matchesCategory;
     });

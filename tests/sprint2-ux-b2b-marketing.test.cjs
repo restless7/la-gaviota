@@ -46,6 +46,41 @@ test('Sprint 2 P1: matchesCatalogSearch strips NFD accents and searches descript
   assert.equal(matchesCatalogSearch(limon, 'maracuya'), false);
 });
 
+test('Search Engine: accent-insensitive, Spanish phonetic equivalence, typo tolerance & relevance scoring', () => {
+  const { matchesCatalogSearch, matchesNormalizedText, scoreCatalogSearch } = loadTsModule('src/lib/searchUtils.ts');
+
+  const carbon = { id: 'prd_0151', name: 'Carbón', category: 'OTROS', description: 'Carbón vegetal para asados' };
+  const zanahoria = { name: 'Zanahoria', category: 'VERDURAS Y HORTALIZAS' };
+  const cebolla = { name: 'Cebolla cabezona blanca', category: 'VERDURAS Y HORTALIZAS' };
+  const ahuyama = { name: 'Ahuyama', category: 'VERDURAS Y HORTALIZAS' };
+  const aguacate = { name: 'Aguacate Hass', category: 'FRUTAS' };
+  const mango = { name: 'Mango tommy', category: 'FRUTAS' };
+
+  // Accent-insensitive & SKU/ID matching
+  assert.equal(matchesCatalogSearch(carbon, 'carbon'), true);
+  assert.equal(matchesCatalogSearch(carbon, 'Carbón'), true);
+  assert.equal(matchesCatalogSearch(carbon, 'prd_0151'), true);
+
+  // Spanish phonetic equivalence (z/s, c/s, silent h)
+  assert.equal(matchesCatalogSearch(zanahoria, 'sanahoria'), true);
+  assert.equal(matchesCatalogSearch(cebolla, 'sebolla'), true);
+  assert.equal(matchesCatalogSearch(ahuyama, 'auyama'), true);
+
+  // Bounded typo tolerance (missing/swapped character)
+  assert.equal(matchesCatalogSearch(aguacate, 'agucate'), true);
+  assert.equal(matchesCatalogSearch(mango, 'magno'), true);
+  assert.equal(matchesCatalogSearch(carbon, 'aguacate'), false);
+
+  // General normalized text matcher for orders/suppliers/users
+  assert.equal(matchesNormalizedText('José María Rodríguez · Floridablanca', 'jose maria'), true);
+  assert.equal(matchesNormalizedText('José María Rodríguez · Floridablanca', 'sanahoria'), false);
+
+  // Relevance scoring: exact name match ranks higher than description-only match
+  const exactCarbon = { name: 'Carbón', category: 'OTROS', description: 'Saco 3kg' };
+  const descOnlyCarbon = { name: 'Asador portátil', category: 'OTROS', description: 'Ideal para carbón vegetal' };
+  assert.ok(scoreCatalogSearch(exactCarbon, 'carbon') > scoreCatalogSearch(descOnlyCarbon, 'carbon'));
+});
+
 test('Sprint 2 P1: ProductCard, ProductDetailClient & QuantitySelector wire Agotado and stock capping cleanly', () => {
   const card = fs.readFileSync(path.join(REPO_ROOT, 'src/components/store/ProductCard.tsx'), 'utf8');
   const detail = fs.readFileSync(path.join(REPO_ROOT, 'src/components/store/ProductDetailClient.tsx'), 'utf8');

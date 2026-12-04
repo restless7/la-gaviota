@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { matchesCatalogSearch } from '@/src/lib/searchUtils';
 import { Package, Search, Filter, AlertTriangle, ChevronDown, Save } from 'lucide-react';
 import { AdminProduct as Product, updateProductStock, updateProductSeasonStatus } from '@/src/actions/products';
 import { toggleInventoryTracking } from '@/src/actions/settings';
@@ -52,7 +53,7 @@ export default function InventoryClient({ initialProducts, trackInventory }: { i
 
   const filtered = useMemo(() => {
     return localProducts.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = matchesCatalogSearch(p, searchTerm);
       const matchesCategory = selectedCategory ? p.category === selectedCategory : true;
       const matchesSubcategory = selectedSubcategory ? p.subcategory === selectedSubcategory : true;
       return matchesSearch && matchesCategory && matchesSubcategory;

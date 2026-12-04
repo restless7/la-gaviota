@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BlogPost } from '@/src/data/blogPosts';
+import { matchesNormalizedText } from '@/src/lib/searchUtils';
 import { Search, Clock, ArrowRight, Sparkles, Building2, ShoppingBag, MessageCircle, CheckCircle, Tag } from 'lucide-react';
 
 interface NoticiasClientProps {
@@ -31,9 +32,7 @@ export default function NoticiasClient({ posts }: NoticiasClientProps) {
         selectedCategory === 'Todos' || post.category === selectedCategory;
       const matchesSearch =
         searchQuery.trim() === '' ||
-        post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        post.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+        matchesNormalizedText(`${post.title} ${post.excerpt} ${post.tags.join(' ')}`, searchQuery);
       return matchesCategory && matchesSearch;
     });
   }, [posts, selectedCategory, searchQuery]);
