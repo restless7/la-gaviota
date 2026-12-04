@@ -7,6 +7,8 @@ import { LiveMarketTicker } from '@/app/components/market/LiveMarketTicker';
 import { PriceDropPopup } from '@/app/components/market/PriceDropPopup';
 import type { Metadata } from 'next';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.lagaviotafruver.com/' },
   title: 'Inicio | Surtifruver La Gaviota',
@@ -73,10 +75,11 @@ export default async function Home() {
     };
   });
 
-  // Intelligent Price Drop Alert: Prioritizes real produce drops from the farm,
-  // accompanied by at most ONE rotating seasonal Christmas highlight.
-  const realProduceDrops = products
-    .filter(p => p.category !== 'MISCELÁNEA')
+  // Dynamic Price Drop Alert: Prioritizes real produce price drops from DB (previousPrice > price),
+  // and fills up to 3 items from today's fresh produce negative movements in the Live Market Ticker.
+  // Static seasonal cushions (MISCELÁNEA) are excluded here so banners stay visible without dominating the popup.
+  const realProduceDrops = marketProduceProducts
+    .filter(p => !p.isKit && Boolean(p.imageUrl))
     .map(p => {
       const currentPrice = p.price;
       const previousPrice = p.previousPrice || currentPrice;
@@ -86,31 +89,25 @@ export default async function Home() {
     .filter(p => p.percentageDrop > 0)
     .sort((a, b) => b.percentageDrop - a.percentageDrop);
 
-  const christmasDrops = products
-    .filter(p => p.category === 'MISCELÁNEA')
-    .map(p => {
-      const currentPrice = p.price;
-      const previousPrice = p.previousPrice || currentPrice;
-      const percentageDrop = previousPrice > 0 ? ((previousPrice - currentPrice) / previousPrice) * 100 : 0;
-      return { ...p, percentageDrop: Number(percentageDrop.toFixed(1)) };
+  const realDropIds = new Set(realProduceDrops.map(p => p.id));
+  const tickerDrops = tickerItems
+    .filter(t => t.percentage < 0 && !realDropIds.has(t.id))
+    .map(t => {
+      const prod = marketProduceProducts.find(p => p.id === t.id);
+      if (!prod || prod.isKit || !prod.imageUrl) return null;
+      return { ...prod, percentageDrop: Number(Math.abs(t.percentage).toFixed(1)) };
     })
-    .filter(p => p.percentageDrop > 0);
+    .filter((p): p is (typeof realProduceDrops)[number] => p !== null)
+    .sort((a, b) => b.percentageDrop - a.percentageDrop);
 
-  // Dynamic composition: At least 2 real produce drops + at most 1 rotating cushion
-  let priceDrops: typeof realProduceDrops = [];
-  const featuredCushion = christmasDrops.length > 0 
-    ? christmasDrops[daySeed % christmasDrops.length] 
-    : null;
+  // Rotate among top ticker drops daily so the popup stays fresh
+  const rotateOffset = tickerDrops.length > 0 ? daySeed % tickerDrops.length : 0;
+  const rotatedTickerDrops = [
+    ...tickerDrops.slice(rotateOffset),
+    ...tickerDrops.slice(0, rotateOffset),
+  ];
 
-  if (realProduceDrops.length >= 2) {
-    priceDrops = [realProduceDrops[0], realProduceDrops[1]];
-    if (featuredCushion) priceDrops.push(featuredCushion);
-  } else if (realProduceDrops.length === 1) {
-    priceDrops = [realProduceDrops[0]];
-    if (featuredCushion) priceDrops.push(featuredCushion);
-  } else if (featuredCushion) {
-    priceDrops = [featuredCushion];
-  }
+  const priceDrops = [...realProduceDrops, ...rotatedTickerDrops].slice(0, 3);
 
   return (
      <div className="w-full">
