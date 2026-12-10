@@ -50,6 +50,12 @@ export async function initializeWompiTransaction(
     const publicKey = assertWompiCheckoutConfigured();
     const amountInCents = formatToCents(checkout.totalAmount);
     const { details } = checkout;
+    const discountNote = checkout.discountAmount > 0
+      ? `[DESCUENTO: -$${checkout.discountAmount.toLocaleString('es-CO')} (${checkout.discountLabel})]`
+      : '';
+    const finalNotes = discountNote
+      ? (details.notes ? `${discountNote} ${details.notes}` : discountNote)
+      : details.notes;
     const intentId = `INTENT_${Date.now()}_${(checkout.userId || 'guest').substring(0, 12)}`;
     const orderResult = await createOrder({
       clerk_user_id: checkout.userId,
@@ -59,10 +65,11 @@ export async function initializeWompiTransaction(
       delivery_address: details.fullAddress,
       delivery_municipality: details.city,
       total_amount: checkout.totalAmount,
+      discount_amount: checkout.discountAmount || 0,
       status: 'Pago Pendiente',
       payment_method: 'wompi',
       idempotency_key: idempotencyKey || null,
-      notes: details.notes,
+      notes: finalNotes,
     }, checkout.orderItems, false, {
       intent_id: intentId,
       purpose: 'ORDER_CHECKOUT',

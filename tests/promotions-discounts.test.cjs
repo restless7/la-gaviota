@@ -190,3 +190,8 @@ test('Checkout Integration: quoteCheckout and assertOrderWrite honor promotional
     assertOrderWrite(150000, items, 105000); // 300k - 105k = 195k, but client passed 150k!
   }, /Total inconsistente/);
 });
+
+test('Wompi checkout passes discount_amount to createOrder to prevent Total inconsistente', () => {
+  const wompiSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/actions/wompi.ts'), 'utf8');
+  assert.match(wompiSrc, /discount_amount:\s*checkout\.discountAmount\s*\|\|\s*0/);
+});
